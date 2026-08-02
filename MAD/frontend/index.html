@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediFlow | Hospital Management System & Relational DB</title>
+  <meta name="description" content="A full-stack Hospital Management System built with Python REST API, SQLite relational database, and modern healthcare web interface.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Background Orbs -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">🏥</div>
+        <div class="brand-text">
+          <h1>MediFlow <span>HMS</span></h1>
+          <p class="tagline">Hospital Management System & Relational SQLite DB</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="server-status" id="serverStatus">
+          <span class="status-dot offline"></span>
+          <span class="status-text">Connecting to SQLite Engine...</span>
+        </div>
+
+        <button class="btn btn-primary" id="openPatientModalBtn">
+          ➕ Register Patient
+        </button>
+      </div>
+    </header>
+
+    <!-- Metrics Dashboard -->
+    <section class="dashboard-grid">
+      <div class="stat-card">
+        <div class="stat-info">
+          <span class="stat-label">Total Patients</span>
+          <span class="stat-value" id="statTotalPatients">0</span>
+        </div>
+        <div class="stat-icon icon-cyan">👨‍👩‍👧</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <span class="stat-label">Admitted Patients</span>
+          <span class="stat-value" id="statAdmittedPatients">0</span>
+        </div>
+        <div class="stat-icon icon-teal">🛌</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <span class="stat-label">Active Doctors</span>
+          <span class="stat-value" id="statActiveDoctors">0</span>
+        </div>
+        <div class="stat-icon icon-indigo">🩺</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <span class="stat-label">Scheduled Appointments</span>
+          <span class="stat-value" id="statAppointments">0</span>
+        </div>
+        <div class="stat-icon icon-emerald">📅</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-info">
+          <span class="stat-label">Pending Billing ($)</span>
+          <span class="stat-value" id="statPendingRevenue">$0.00</span>
+        </div>
+        <div class="stat-icon icon-amber">🧾</div>
+      </div>
+    </section>
+
+    <!-- Main Navigation Bar -->
+    <nav class="nav-bar" id="mainNav">
+      <button class="nav-tab active" data-tab="patients">👨‍⚕️ Patients</button>
+      <button class="nav-tab" data-tab="doctors">🩺 Doctors</button>
+      <button class="nav-tab" data-tab="appointments">📅 Appointments</button>
+      <button class="nav-tab" data-tab="prescriptions">🧾 Billing & Rx</button>
+      <button class="nav-tab" data-tab="sql">💻 SQL Explorer</button>
+    </nav>
+
+    <!-- 1. PATIENTS TAB PANEL -->
+    <section class="tab-panel active" id="patientsPanel">
+      <div class="panel-action-bar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="patientSearchInput" class="search-input" placeholder="Search patients by name, code, or condition...">
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:center;">
+          <label style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Status:</label>
+          <select id="patientStatusFilter" class="form-input" style="width: auto;">
+            <option value="All">All Patients</option>
+            <option value="Admitted">Admitted</option>
+            <option value="Outpatient">Outpatient</option>
+            <option value="Discharged">Discharged</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table" id="patientsTable">
+          <thead>
+            <tr>
+              <th>Patient Code</th>
+              <th>Full Name</th>
+              <th>Age/Gender</th>
+              <th>Phone</th>
+              <th>Blood</th>
+              <th>Medical Condition</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="patientsTableBody">
+            <tr><td colspan="8" style="text-align:center;">Loading patients data from SQLite database...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. DOCTORS TAB PANEL -->
+    <section class="tab-panel" id="doctorsPanel">
+      <div class="panel-action-bar">
+        <h3>Doctor Roster & Specialists</h3>
+        <button class="btn btn-primary btn-sm" id="openDoctorModalBtn">➕ Add Doctor</button>
+      </div>
+
+      <div class="card-grid" id="doctorsGrid">
+        <!-- Doctor cards rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- 3. APPOINTMENTS TAB PANEL -->
+    <section class="tab-panel" id="appointmentsPanel">
+      <div class="panel-action-bar">
+        <h3>Scheduled Consultation Appointments</h3>
+        <button class="btn btn-primary btn-sm" id="openAppointmentModalBtn">📅 Book Appointment</button>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Specialization</th>
+              <th>Date & Time</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="appointmentsTableBody">
+            <tr><td colspan="8" style="text-align:center;">Loading appointments...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. PRESCRIPTIONS & BILLING TAB PANEL -->
+    <section class="tab-panel" id="prescriptionsPanel">
+      <div class="panel-action-bar">
+        <h3>Patient Prescriptions & Invoices</h3>
+        <button class="btn btn-primary btn-sm" id="openPrescriptionModalBtn">🧾 Create Bill / Rx</button>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Rx ID</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Diagnosis</th>
+              <th>Medicines</th>
+              <th>Amount ($)</th>
+              <th>Payment Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="prescriptionsTableBody">
+            <tr><td colspan="8" style="text-align:center;">Loading billing records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. SQL EXPLORER TAB PANEL -->
+    <section class="tab-panel" id="sqlPanel">
+      <div class="panel-action-bar" style="flex-direction:column; align-items:flex-start; gap:10px;">
+        <h3>💻 Interactive SQLite Query Console</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">
+          Write raw SQL queries against your <code>hospital.db</code> relational database (e.g. <code>SELECT * FROM patients WHERE status='Admitted'</code> or <code>SELECT * FROM doctors</code>).
+        </p>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <textarea id="sqlQueryInput" class="form-input" rows="4" style="font-family:monospace;" placeholder="SELECT p.name, p.condition, d.name AS doctor FROM patients p JOIN appointments a ON p.id = a.patient_id JOIN doctors d ON d.id = a.doctor_id;">SELECT * FROM patients;</textarea>
+
+        <div style="display:flex; gap:12px;">
+          <button class="btn btn-primary" id="runSqlBtn">▶️ Execute SQL Query</button>
+          <button class="btn btn-secondary" id="sampleSqlBtn">Paste JOIN Query Sample</button>
+        </div>
+
+        <div>
+          <label style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Execution Result Output:</label>
+          <pre class="sql-box" id="sqlResultOutput">Click "Execute SQL Query" above to test queries live against SQLite database.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>🏥 <strong>MediFlow HMS Architecture:</strong> Client (Browser JS Async Fetch) ⟷ REST API (Python HTTP Server) ⟷ Database (SQLite 3 <code>hospital.db</code>).</p>
+    </footer>
+
+  </div>
+
+  <!-- MODAL 1: Register Patient -->
+  <div class="modal-overlay" id="patientModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Register New Patient</h3>
+        <button class="close-btn" class="closeModal" data-modal="patientModal">&times;</button>
+      </div>
+      <form id="registerPatientForm">
+        <div class="form-group">
+          <label for="patientName">Full Name <span class="required">*</span></label>
+          <input type="text" id="patientName" class="form-input" placeholder="e.g. Eleanor Vance" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="patientAge">Age <span class="required">*</span></label>
+            <input type="number" id="patientAge" class="form-input" min="1" max="120" value="35" required>
+          </div>
+          <div class="form-group">
+            <label for="patientGender">Gender</label>
+            <select id="patientGender" class="form-input">
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="patientPhone">Phone Number</label>
+            <input type="text" id="patientPhone" class="form-input" placeholder="+1 (555) 000-0000">
+          </div>
+          <div class="form-group">
+            <label for="patientBlood">Blood Group</label>
+            <select id="patientBlood" class="form-input">
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="patientCondition">Diagnosis / Initial Condition</label>
+          <textarea id="patientCondition" class="form-input" rows="2" placeholder="Primary symptoms or reason for admission..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary closeModal" data-modal="patientModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Patient to DB</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Add Doctor -->
+  <div class="modal-overlay" id="doctorModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Add Doctor to Roster</h3>
+        <button class="close-btn closeModal" data-modal="doctorModal">&times;</button>
+      </div>
+      <form id="addDoctorForm">
+        <div class="form-group">
+          <label for="docName">Doctor Name <span class="required">*</span></label>
+          <input type="text" id="docName" class="form-input" placeholder="e.g. Dr. Julian Bashir" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="docSpec">Specialization <span class="required">*</span></label>
+            <input type="text" id="docSpec" class="form-input" placeholder="e.g. Cardiologist" required>
+          </div>
+          <div class="form-group">
+            <label for="docDept">Department</label>
+            <input type="text" id="docDept" class="form-input" placeholder="e.g. Cardiology">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="docPhone">Contact Phone</label>
+          <input type="text" id="docPhone" class="form-input" placeholder="+1 (555) 123-4567">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary closeModal" data-modal="doctorModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Doctor to DB</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Schedule Appointment -->
+  <div class="modal-overlay" id="appointmentModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Book Patient Consultation Appointment</h3>
+        <button class="close-btn closeModal" data-modal="appointmentModal">&times;</button>
+      </div>
+      <form id="bookAppointmentForm">
+        <div class="form-group">
+          <label for="aptPatient">Select Patient <span class="required">*</span></label>
+          <select id="aptPatient" class="form-input" required></select>
+        </div>
+        <div class="form-group">
+          <label for="aptDoctor">Select Doctor <span class="required">*</span></label>
+          <select id="aptDoctor" class="form-input" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="aptDate">Date <span class="required">*</span></label>
+            <input type="date" id="aptDate" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label for="aptTime">Time Slot</label>
+            <select id="aptTime" class="form-input">
+              <option value="09:00 AM">09:00 AM</option>
+              <option value="10:30 AM">10:30 AM</option>
+              <option value="02:00 PM">02:00 PM</option>
+              <option value="04:15 PM">04:15 PM</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="aptReason">Reason for Visit</label>
+          <input type="text" id="aptReason" class="form-input" placeholder="e.g. Follow-up ECG scan">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary closeModal" data-modal="appointmentModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Appointment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Issue Prescription & Bill -->
+  <div class="modal-overlay" id="prescriptionModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Create Patient Prescription & Invoice</h3>
+        <button class="close-btn closeModal" data-modal="prescriptionModal">&times;</button>
+      </div>
+      <form id="createPrescriptionForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rxPatient">Patient <span class="required">*</span></label>
+            <select id="rxPatient" class="form-input" required></select>
+          </div>
+          <div class="form-group">
+            <label for="rxDoctor">Attending Doctor <span class="required">*</span></label>
+            <select id="rxDoctor" class="form-input" required></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="rxDiagnosis">Diagnosis <span class="required">*</span></label>
+          <input type="text" id="rxDiagnosis" class="form-input" placeholder="e.g. Acute Bronchitis" required>
+        </div>
+        <div class="form-group">
+          <label for="rxMedicines">Prescribed Medicines & Dosage</label>
+          <textarea id="rxMedicines" class="form-input" rows="2" placeholder="e.g. Amoxicillin 500mg (3x daily), Paracetamol 500mg"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rxAmount">Total Invoice Amount ($)</label>
+            <input type="number" step="0.01" id="rxAmount" class="form-input" value="150.00" required>
+          </div>
+          <div class="form-group">
+            <label for="rxStatus">Payment Status</label>
+            <select id="rxStatus" class="form-input">
+              <option value="Pending">Pending</option>
+              <option value="Paid">Paid</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary closeModal" data-modal="prescriptionModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Record to DB</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

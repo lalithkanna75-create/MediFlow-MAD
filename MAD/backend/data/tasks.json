@@ -1,0 +1,38 @@
+[
+  {
+    "id": "task-a95ff7a7",
+    "title": "Automated Verification Task",
+    "description": "Testing REST API POST request",
+    "category": "Backend",
+    "priority": "High",
+    "status": "pending",
+    "createdAt": "2026-08-02T10:01:26.598813Z"
+  },
+  {
+    "id": "task-1",
+    "title": "Understand Client-Server Architecture",
+    "description": "Learn how the browser (client) sends HTTP requests to the backend server and receives JSON responses.",
+    "category": "Learning",
+    "priority": "High",
+    "status": "completed",
+    "createdAt": "2026-08-02T10:00:00Z"
+  },
+  {
+    "id": "task-2",
+    "title": "Explore REST API Endpoints",
+    "description": "Test GET, POST, PUT, and DELETE methods using the DevFlow interface or PowerShell/curl.",
+    "category": "Backend",
+    "priority": "Medium",
+    "status": "pending",
+    "createdAt": "2026-08-02T10:15:00Z"
+  },
+  {
+    "id": "task-3",
+    "title": "Modify Frontend CSS & UI Components",
+    "description": "Customize colors, card layout, and font styles in frontend/styles.css.",
+    "category": "Frontend",
+    "priority": "Low",
+    "status": "pending",
+    "createdAt": "2026-08-02T10:30:00Z"
+  }
+]
